@@ -1,0 +1,83 @@
+package com.example.shortsfree   // <- change to match YOUR project's package name
+
+import android.annotation.SuppressLint
+import android.net.Uri
+import android.os.Bundle
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var web: WebView
+
+    // Runs inside the page: hides Shorts UI and turns Shorts links into normal videos.
+    private val blockScript = """
+        (function() {
+          if (window.__noShorts) return;
+          window.__noShorts = true;
+          var css = document.createElement('style');
+          css.textContent = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ' +
+            'ytm-shorts-lockup-view-model-v2, ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model), ' +
+            'a[href^="/shorts"] { display: none !important; }';
+          document.documentElement.appendChild(css);
+          function tick() {
+            if (location.pathname.indexOf('/shorts/') === 0) {
+              var id = location.pathname.split('/')[2];
+              location.replace('/watch?v=' + id);
+            }
+            document.querySelectorAll('ytm-pivot-bar-item-renderer').forEach(function(e) {
+              if ((e.textContent || '').trim() === 'Shorts') e.style.display = 'none';
+            });
+          }
+          setInterval(tick, 700);
+          tick();
+        })();
+    """.trimIndent()
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        setContentView(web)
+
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        CookieManager.getInstance().setAcceptCookie(true)
+
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                val u = r.url
+                // Rewrite Shorts links to the normal player
+                if (u.path?.startsWith("/shorts/") == true) {
+                    val id = u.pathSegments.getOrNull(1)
+                    if (id != null) {
+                        v.loadUrl("https://m.youtube.com/watch?v=$id")
+                        return true
+                    }
+                }
+                // Keep YouTube inside the app
+                return !(u.host?.endsWith("youtube.com") == true)
+            }
+
+            override fun onPageFinished(v: WebView, url: String) {
+                v.evaluateJavascript(blockScript, null)
+            }
+
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
+                v.evaluateJavascript(blockScript, null)
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (web.canGoBack()) web.goBack() else finish()
+            }
+        })
+
+        web.loadUrl("https://m.youtube.com")
+    }
+}
