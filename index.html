@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>সমতলে বস্তুকণার গতি – সিমুলেশন</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--tx:#1d2330;--mu:#667085;--ac:#2563eb;--r:#e11d48;--g:#16a34a;--bd:#dde1e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mu:#9aa3b5;--ac:#6aa0ff;--r:#ff6b8a;--g:#4ade80;--bd:#2c3342}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;line-height:1.6;padding:12px}
+h1{font-size:1.25rem;margin:4px 0 10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:20px;font:inherit;font-size:.9rem}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:.85rem;color:var(--mu);display:block}
+input[type=number]{width:100%;padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+canvas{width:100%;height:270px;display:block;border-radius:8px;background:var(--bg)}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ctl button{border:0;background:var(--ac);color:#fff;border-radius:8px;padding:6px 14px;font:inherit}
+.ctl input{flex:1}
+.res p{margin:4px 0}.res b{color:var(--ac)}
+.ok{color:var(--g)}.no{color:var(--r)}
+details{border-bottom:1px solid var(--bd);padding:6px 0}summary{font-weight:600;cursor:pointer}
+details p{margin:6px 0;color:var(--tx)}
+.gsel{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gsel button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:5px 12px;border-radius:16px;font:inherit}.gsel button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.hide{display:none}#fm p{margin:3px 0;font-size:.92rem}
+.hint{font-size:.8rem;color:var(--mu)}
+</style>
+</head>
+<body>
+<h1>সমতলে বস্তুকণার গতি – ইন্টারেক্টিভ সিমুলেশন</h1>
+<div class="tabs" id="tabs">
+<button data-k="1" class="on">সরলরেখায় গতি</button>
+<button data-k="2">দুই বস্তুর সাক্ষাৎ</button>
+<button data-k="3">প্রাস / প্রক্ষেপক</button>
+<button data-k="4">প্রমাণ</button>
+</div>
+
+<div class="card" id="inputs">
+<div id="p1" class="grid">
+<div><label>আদিবেগ u (m/s)</label><input type="number" id="a_u" value="5"></div>
+<div><label>ত্বরণ a (m/s²)</label><input type="number" id="a_a" value="2"></div>
+<div><label>সময় t (s)</label><input type="number" id="a_t" value="10"></div>
+<div class="gsel" style="grid-column:1/-1"><label style="display:inline">গ্রাফ:</label><button class="on" onclick="setG('x',this)">x–t (সরণ)</button><button onclick="setG('v',this)">v–t (বেগ)</button><button onclick="setG('a',this)">a–t (ত্বরণ)</button></div>
+</div>
+<div id="p2" class="hide">
+<div class="grid">
+<div><label>A, B এর মধ্যে দূরত্ব D (m)</label><input type="number" id="b_d" value="100"></div><div></div>
+<div><label>A এর বেগ u₁</label><input type="number" id="b_u1" value="10"></div>
+<div><label>A এর ত্বরণ a₁</label><input type="number" id="b_a1" value="0"></div>
+<div><label>B এর বেগ u₂</label><input type="number" id="b_u2" value="-5"></div>
+<div><label>B এর ত্বরণ a₂</label><input type="number" id="b_a2" value="0"></div>
+</div>
+<p class="hint">A মূলবিন্দুতে, B তার ডানে D দূরত্বে। ডানদিক ধনাত্মক; বিপরীত দিকে চললে ঋণাত্মক মান দিন।</p>
+</div>
+<div id="p3" class="hide grid">
+<div><label>নিক্ষেপ বেগ u (m/s)</label><input type="number" id="c_u" value="20"></div>
+<div><label>নিক্ষেপ কোণ θ (ডিগ্রি)</label><input type="number" id="c_th" value="45"></div>
+<div><label>আদি উচ্চতা h (m)</label><input type="number" id="c_h" value="0"></div>
+<div><label>অভিকর্ষজ ত্বরণ g</label><input type="number" id="c_g" value="9.8"></div>
+</div>
+</div>
+
+<div class="card" id="simbox">
+<canvas id="cv"></canvas>
+<div class="ctl"><button id="play">▶ চালান</button><input type="range" id="sl" min="0" max="1000" value="0"></div>
+<div class="res" id="res" style="margin-top:8px"></div>
+<div id="fm" style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px"></div>
+</div>
+
+<div class="card hide" id="proofs">
+<details open><summary>1. v = u + at</summary>
+<p>a = dv/dt ⇒ dv = a dt। সমাকলন করে (ধ্রুব a): v = at + c। t = 0 তে v = u, তাই c = u।</p><p>∴ v = u + at</p></details>
+<details><summary>2. s = ut + ½at²</summary>
+<p>v = ds/dt = u + at ⇒ ds = (u + at) dt। সমাকলন: s = ut + ½at² + c, t = 0 তে s = 0, তাই c = 0।</p><p>∴ s = ut + ½at²</p></details>
+<details><summary>3. v² = u² + 2as</summary>
+<p>a = v·dv/ds ⇒ v dv = a ds। সমাকলন: ½v² = as + c; s = 0 তে v = u ⇒ c = ½u²।</p><p>∴ v² = u² + 2as</p></details>
+<details><summary>4. প্রাসের গতিপথ একটি অধিবৃত্ত (প্যারাবোলা)</summary>
+<p>অনুভূমিক: x = (u cosθ)t ⇒ t = x/(u cosθ)। উল্লম্ব: y = (u sinθ)t − ½gt²।</p>
+<p>t বসিয়ে: y = x tanθ − gx²/(2u²cos²θ)</p>
+<p>এটি y = px − qx² আকারের (q = g/(2u²cos²θ) &gt; 0) দ্বিঘাত সমীকরণ। অতএব গতিপথ প্যারাবোলা।</p></details>
+<details><summary>5. উড্ডয়নকাল T</summary>
+<p>ভূমিতে ফিরলে y = 0: (u sinθ)T − ½gT² = 0 ⇒ T(u sinθ − ½gT) = 0।</p><p>∴ T = 2u sinθ / g</p></details>
+<details><summary>6. সর্বোচ্চ উচ্চতা H</summary>
+<p>সর্বোচ্চ বিন্দুতে উল্লম্ব বেগ 0: 0 = (u sinθ)² − 2gH।</p><p>∴ H = u² sin²θ / (2g); এ পৌঁছাতে সময় = u sinθ / g = T/2</p></details>
+<details><summary>7. অনুভূমিক পাল্লা R এবং সর্বোচ্চ পাল্লা</summary>
+<p>R = (u cosθ)·T = 2u² sinθ cosθ / g = u² sin2θ / g</p>
+<p>sin2θ এর সর্বোচ্চ মান 1, অর্থাৎ 2θ = 90° ⇒ θ = 45°। তখন R_max = u²/g।</p></details>
+<details><summary>8. θ ও (90° − θ) কোণে পাল্লা সমান</summary>
+<p>R(90° − θ) = u² sin(180° − 2θ)/g = u² sin2θ / g = R(θ)।</p></details>
+<details><summary>9. R_max = 4H (θ = 45° এ H = u²/4g)</summary>
+<p>θ = 45° এ H = u² (½)/(2g) = u²/(4g), R = u²/g। ∴ R = 4H।</p></details>
+<details><summary>10. দুই কণার সাক্ষাতের শর্ত</summary>
+<p>x₁ = u₁t + ½a₁t², x₂ = D + u₂t + ½a₂t²। সাক্ষাতে x₁ = x₂:</p>
+<p>½(a₂ − a₁)t² + (u₂ − u₁)t + D = 0</p>
+<p>এই দ্বিঘাত সমীকরণের নিশ্চায়ক Δ = (u₂ − u₁)² − 2(a₂ − a₁)D। Δ &lt; 0 হলে দেখা হবে না; Δ ≥ 0 এবং অন্তত একটি মূল t &gt; 0 হলে দেখা হবে (দুটি ধনাত্মক মূল হলে দুইবার)। a₁ = a₂ হলে t = D/(u₁ − u₂)।</p></details>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const bn=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2,useGrouping:false});
+let gmode='x';function setG(m,b){gmode=m;document.querySelectorAll('.gsel button').forEach(x=>x.classList.toggle('on',x==b));run1()}
+const v=id=>parseFloat($(id).value)||0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let tab=1,sim=null,t=0,playing=false,last=0;
+const cv=$('cv');
+function ctx(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height]}
+function render(){if(!sim)return;const [x,w,h]=ctx();x.font='13px Hind Siliguri,sans-serif';sim.draw(x,w,h,t)}
+function frame(ts){if(!playing)return;const dt=(ts-last)/1000;last=ts;t+=dt;if(t>=sim.T){t=sim.T;playing=false;$('play').textContent='↻ আবার'}$('sl').value=1000*t/sim.T;render();if(playing)requestAnimationFrame(frame)}
+function start(){if(!sim)return;if(t>=sim.T)t=0;playing=true;last=performance.now();$('play').textContent='❚❚ থামান';requestAnimationFrame(frame)}
+$('play').onclick=()=>{playing?(playing=false,$('play').textContent='▶ চালান'):start()};
+$('sl').oninput=e=>{playing=false;$('play').textContent='▶ চালান';t=sim.T*e.target.value/1000;render()};
+function setSim(s,html){sim=s;t=0;playing=false;$('sl').value=0;$('play').textContent='▶ চালান';$('res').innerHTML=html;render()}
+function roots(A,B,C){if(Math.abs(A)<1e-9)return Math.abs(B)<1e-9?[]:[-C/B];const D=B*B-4*A*C;if(D<0)return[];const s=Math.sqrt(D);const r=[(-B-s)/(2*A),(-B+s)/(2*A)].sort((a,b)=>a-b);return D<1e-9?[r[0]]:r}
+function txt(x,s,px,py,c){x.fillStyle=c||css('--tx');x.fillText(s,px,py)}
+
+function run1(){
+ const u=v('a_u'),a=v('a_a'),T=Math.max(v('a_t'),0.1);
+ const X=q=>u*q+.5*a*q*q;
+ let mn=0,mx=0;for(let i=0;i<=100;i++){const s=X(T*i/100);mn=Math.min(mn,s);mx=Math.max(mx,s)}if(mx-mn<1e-6)mx=mn+1;
+ const vf=u+a*T,s=X(T),ts=(a!==0&&-u/a>0)?-u/a:null;
+ let h=`<p>শেষ বেগ v = u + at = <b>${bn(vf)} m/s</b></p><p>সরণ s = ut + ½at² = <b>${bn(s)} m</b></p><p>v² = u² + 2as যাচাই: ${bn(vf*vf)} = ${bn(u*u+2*a*s)}</p>`;
+ if(ts&&ts<T)h+=`<p>t = ${bn(ts)} s এ কণা ক্ষণিক স্থির হয়ে দিক পাল্টায়; মোট অতিক্রান্ত দূরত্ব ≠ সরণ।</p>`;
+ setSim({T,draw(c,w,h,q){
+  const L=20,R=w-20,m=z=>L+(z-mn)/(mx-mn)*(R-L);
+  road(c,L,R,52,mn,mx,m);
+  car(c,m(X(q)),52,u+a*q,'#e11d48');
+  txt(c,`t = ${bn(q)} s, x = ${bn(X(q))} m, v = ${bn(u+a*q)} m/s`,L,22);
+  const gy0=h-24,gy1=95;c.strokeStyle=css('--mu');c.lineWidth=1;c.strokeRect(L,gy1,R-L,gy0-gy1);
+  const F=z=>gmode=='x'?X(z):gmode=='v'?u+a*z:a;let gmn=1e9,gmx=-1e9;for(let i=0;i<=100;i++){const s=F(T*i/100);gmn=Math.min(gmn,s);gmx=Math.max(gmx,s)}if(gmode=='a'||gmx-gmn<1e-6){gmn=Math.min(gmn,0)-1;gmx=Math.max(gmx,0)+1}else{gmn=Math.min(gmn,0);gmx=Math.max(gmx,0)}const gx=z=>L+z/T*(R-L),gy=z=>gy0-(z-gmn)/(gmx-gmn)*(gy0-gy1);c.strokeStyle=css('--bd');c.beginPath();c.moveTo(L,gy(0));c.lineTo(R,gy(0));c.stroke();
+  c.strokeStyle=css('--ac');c.lineWidth=2;c.beginPath();for(let i=0;i<=100;i++){const z=q*i/100;i?c.lineTo(gx(z),gy(F(z))):c.moveTo(gx(z),gy(F(z)))}c.stroke();c.fillStyle=css('--r');c.beginPath();c.arc(gx(q),gy(F(q)),4,0,7);c.fill();
+  txt(c,{x:'x–t (m)',v:'v–t (m/s)',a:'a–t (m/s²)'}[gmode]+'   সর্বোচ্চ '+bn(gmx)+', সর্বনিম্ন '+bn(gmn),L+4,gy1+14,css('--mu'));txt(c,'t (s) →',R-48,gy0+14,css('--mu'));
+ }},h)}
+
+function run2(){
+ const D=v('b_d'),u1=v('b_u1'),a1=v('b_a1'),u2=v('b_u2'),a2=v('b_a2');
+ const X1=q=>u1*q+.5*a1*q*q,X2=q=>D+u2*q+.5*a2*q*q;
+ const rt=roots(.5*(a2-a1),u2-u1,D).filter(r=>r>1e-9);
+ const disc=(u2-u1)**2-2*(a2-a1)*D;
+ let h=`<p>সমীকরণ: ½(${bn(a2-a1)})t² + (${bn(u2-u1)})t + ${bn(D)} = 0</p>`;
+ if(rt.length){h+=`<p class="ok"><b>দেখা হবে!</b> t = ${rt.map(bn).join(' s ও ')} s এ`+(rt.length>1?' (দুইবার)':'')+`</p><p>মিলনস্থল: A থেকে ${rt.map(r=>bn(X1(r))).join(' m ও ')} m দূরে</p>`;
+  if(rt.length==1&&Math.abs(a1-a2)>1e-9&&Math.abs(disc)<1e-9)h+='<p>(Δ = 0, শুধু স্পর্শ করে)</p>'}
+ else h+=`<p class="no"><b>দেখা হবে না।</b> ${Math.abs(a2-a1)>1e-9&&disc<0?'নিশ্চায়ক Δ = '+bn(disc)+' < 0':'মূলগুলো ঋণাত্মক বা বাস্তব নয়'}</p>`;
+ const T=rt.length?Math.max(rt[rt.length-1]*1.4,1):10;
+ let mn=Math.min(0,D),mx=Math.max(0,D);for(let i=0;i<=100;i++){const q=T*i/100;mn=Math.min(mn,X1(q),X2(q));mx=Math.max(mx,X1(q),X2(q))}if(mx-mn<1)mx=mn+1;
+ setSim({T,draw(c,w,H,q){
+  const L=25,R=w-25,m=z=>L+(z-mn)/(mx-mn)*(R-L),y=H/2;
+  rails(c,L,R,y-22);rails(c,L,R,y+22);
+  rt.forEach(r=>{const p=m(X1(r));c.setLineDash([4,4]);c.strokeStyle=css('--g');c.beginPath();c.moveTo(p,y-60);c.lineTo(p,y+60);c.stroke();c.setLineDash([])});
+  [[X1(q),'A','#2563eb',-22,u1+a1*q],[X2(q),'B','#e11d48',22,u2+a2*q]].forEach(([p,n,col,o,vv])=>{train(c,m(p),y+o,vv,col);txt(c,`${n}: v=${bn(vv)} m/s`,Math.max(4,Math.min(m(p)-30,w-120)),y+o+(o<0?-42:18),col)});if(Math.abs(X1(q)-X2(q))<(mx-mn)*0.02){c.fillStyle='#ffb020';c.beginPath();for(let i=0;i<16;i++){const r=i%2?10:26,a=i*Math.PI/8;c.lineTo(m(X1(q))+r*Math.cos(a),y+r*Math.sin(a))}c.fill();txt(c,'সাক্ষাৎ!',m(X1(q))-22,y+4,'#7a2e00')}
+  txt(c,`t = ${bn(q)} s`,L,22);txt(c,`A: ${bn(X1(q))} m   B: ${bn(X2(q))} m   ব্যবধান: ${bn(X2(q)-X1(q))} m`,L,H-14,css('--mu'));
+ }},h)}
+
+function run3(){
+ const u=v('c_u'),th=v('c_th')*Math.PI/180,h0=Math.max(v('c_h'),0),g=Math.max(v('c_g'),.01);
+ const ux=u*Math.cos(th),uy=u*Math.sin(th);
+ const T=Math.max((uy+Math.sqrt(uy*uy+2*g*h0))/g,.05),H=h0+uy*uy/(2*g),R=ux*T;
+ const X=q=>ux*q,Y=q=>h0+uy*q-.5*g*q*q;
+ let h=`<p>উড্ডয়নকাল T = <b>${bn(T)} s</b></p><p>সর্বোচ্চ উচ্চতা H = <b>${bn(H)} m</b> (t = ${bn(Math.max(uy/g,0))} s এ)</p><p>অনুভূমিক পাল্লা R = <b>${bn(R)} m</b></p>`;
+ h+=`<p>গতিপথ: y = ${bn(h0)} + (${bn(Math.tan(th))})x − (${bn(g/(2*ux*ux||1))})x²  <span class="hint">(প্যারাবোলা)</span></p>`;
+ h+=`<p>ভূমিতে আঘাতের বেগ = <b>${bn(Math.hypot(ux,uy-g*T))} m/s</b></p>`;
+ setSim({T,draw(c,w,hh,q){
+  const L=25,gy=hh-22,sc=Math.min((w-50)/Math.max(R,.01),(gy-30)/Math.max(H,.01));
+  const px=z=>L+z*sc,py=z=>gy-z*sc;
+  scene(c,w,hh,gy,py(h0),L);c.save();c.translate(L,py(h0));c.rotate(-th);c.fillStyle='#37474f';c.fillRect(-6,-5,32,10);c.restore();c.fillStyle='#263238';c.beginPath();c.arc(L,py(h0),8,0,7);c.fill();
+  c.setLineDash([4,4]);c.strokeStyle=css('--bd');c.beginPath();for(let i=0;i<=100;i++){const z=T*i/100;i?c.lineTo(px(X(z)),py(Y(z))):c.moveTo(px(X(z)),py(Y(z)))}c.stroke();c.setLineDash([]);
+  c.strokeStyle=css('--ac');c.lineWidth=3;c.beginPath();for(let i=0;i<=100;i++){const z=q*i/100;i?c.lineTo(px(X(z)),py(Y(z))):c.moveTo(px(X(z)),py(Y(z)))}c.stroke();
+  const bx=px(X(q)),by=py(Y(q));for(let z=0;z<q;z+=T/14){c.fillStyle='rgba(225,29,72,.25)';c.beginPath();c.arc(px(X(z)),py(Y(z)),5,0,7);c.fill()}if(uy>0){const ax=px(X(uy/g)),ay=py(H);c.strokeStyle=css('--mu');c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax,gy);c.stroke();c.setLineDash([]);txt(c,'H = '+bn(H),Math.min(ax+4,w-70),ay-6,css('--mu'))}txt(c,'R = '+bn(R),Math.max(4,Math.min(px(R)-20,w-60)),gy+16,'#fff');c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(bx,gy+3,9*(1-Math.min((gy-by)/(gy-20),.6)),3,0,0,7);c.fill();const gr=c.createRadialGradient(bx-3,by-3,1,bx,by,9);gr.addColorStop(0,'#ff8fa3');gr.addColorStop(1,'#c2002f');c.fillStyle=gr;c.beginPath();c.arc(bx,by,9,0,7);c.fill();
+  const vx=ux,vy=uy-g*q,k=45/Math.max(u,1);arrow(c,bx,by,bx+vx*k,by,'#1d4ed8');arrow(c,bx,by,bx,by-vy*k,'#16a34a');arrow(c,bx,by,bx+vx*k,by-vy*k,'#f59e0b');
+  txt(c,`t = ${bn(q)} s, x = ${bn(X(q))} m, y = ${bn(Y(q))} m`,L,18);
+  txt(c,`নীল vₓ=${bn(vx)}  সবুজ v_y=${bn(vy)}  কমলা লব্ধ বেগ`,L,36,css('--mu'));
+ }},h)}
+
+const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
+function road(c,L,R,y,mn,mx,m){c.fillStyle=dark()?'#3a3f4b':'#555b66';c.fillRect(L-10,y,R-L+20,20);c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([12,10]);c.beginPath();c.moveTo(L-10,y+10);c.lineTo(R+10,y+10);c.stroke();c.setLineDash([]);for(let i=0;i<=4;i++){const z=mn+(mx-mn)*i/4,p=m(z);c.fillStyle=css('--mu');c.fillRect(p-1,y+20,2,5);c.fillText(bn(z),Math.min(Math.max(p-10,2),R-12),y+38)}}
+function car(c,x,y,vel,col){const d=vel<0?-1:1;c.save();c.translate(x,y);c.scale(d,1);if(Math.abs(vel)>1){c.strokeStyle=css('--mu');c.lineWidth=1.5;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-26-i*6,-6-i*5);c.lineTo(-40-i*6-Math.min(Math.abs(vel),30),-6-i*5);c.stroke()}}c.fillStyle=col;c.beginPath();c.roundRect(-24,-14,48,10,3);c.fill();c.beginPath();c.roundRect(-12,-24,26,11,4);c.fill();c.fillStyle='#bfe3ff';c.fillRect(-9,-22,9,8);c.fillRect(3,-22,9,8);c.fillStyle='#ffe066';c.fillRect(21,-12,4,4);[-14,14].forEach(wx=>{c.fillStyle='#111';c.beginPath();c.arc(wx,-3,6,0,7);c.fill();c.fillStyle='#ccc';c.beginPath();c.arc(wx,-3,2.5,0,7);c.fill()});c.restore()}
+function train(c,x,y,vel,col){const d=vel<0?-1:1;c.save();c.translate(x,y);c.scale(d,1);for(let i=1;i<=2;i++){c.fillStyle=col;c.globalAlpha=.75;c.fillRect(-i*34-14,-20,30,16);c.globalAlpha=1;c.fillStyle='#bfe3ff';for(let k=0;k<3;k++)c.fillRect(-i*34-11+k*9,-17,6,5)}c.fillStyle=col;c.fillRect(-16,-24,34,20);c.fillRect(8,-30,10,6);c.fillStyle='#bfe3ff';c.fillRect(-4,-20,10,8);c.fillStyle='#ffe066';c.fillRect(18,-14,4,5);c.fillStyle='#222';[-10,0,10].forEach(wx=>{c.beginPath();c.arc(wx,-3,4,0,7);c.fill()});if(Math.abs(vel)>.5){c.fillStyle='rgba(150,150,150,.5)';[0,1,2].forEach(i=>{c.beginPath();c.arc(12-i*10,-36-i*7,4+i*2,0,7);c.fill()})}c.restore()}
+function rails(c,L,R,y){c.strokeStyle=css('--mu');c.lineWidth=1;for(let p=L-10;p<R+10;p+=10){c.beginPath();c.moveTo(p,y-1);c.lineTo(p,y+3);c.stroke()}c.lineWidth=2;c.beginPath();c.moveTo(L-10,y+1);c.lineTo(R+10,y+1);c.stroke()}
+function scene(c,w,h,gy,hy,L){const g=c.createLinearGradient(0,0,0,gy);if(dark()){g.addColorStop(0,'#0b1330');g.addColorStop(1,'#26365e')}else{g.addColorStop(0,'#7ec0ff');g.addColorStop(1,'#e6f4ff')}c.fillStyle=g;c.fillRect(0,0,w,gy);c.fillStyle=dark()?'#1f4d2b':'#4caf50';c.fillRect(0,gy,w,h-gy);c.fillStyle=dark()?'#173a20':'#388e3c';c.fillRect(0,gy,w,4);if(hy<gy-1){c.fillStyle='#8d6e63';c.fillRect(L-22,hy,22,gy-hy)}}
+function arrow(c,x1,y1,x2,y2,col){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-7*Math.cos(a-.4),y2-7*Math.sin(a-.4));c.lineTo(x2-7*Math.cos(a+.4),y2-7*Math.sin(a+.4));c.fill()}
+const runs={1:run1,2:run2,3:run3};
+const FM={1:`<b>ব্যবহৃত সূত্র</b><p>• v = u + at → শেষ বেগ ও v–t গ্রাফ (ঢাল = a)</p><p>• s = ut + ½at² → সরণ ও x–t গ্রাফ (ঢাল = v)</p><p>• v² = u² + 2as → ফলাফল যাচাই</p><p>• v = 0 ⇒ t = −u/a → দিক পাল্টানোর সময়</p><p>• a ধ্রুবক ⇒ a–t গ্রাফ অনুভূমিক রেখা; v–t গ্রাফের নিচের ক্ষেত্রফল = সরণ</p>`,
+2:`<b>ব্যবহৃত সূত্র</b><p>• x₁ = u₁t + ½a₁t² (A এর অবস্থান), x₂ = D + u₂t + ½a₂t² (B এর অবস্থান)</p><p>• সাক্ষাতের শর্ত x₁ = x₂ ⇒ ½(a₂−a₁)t² + (u₂−u₁)t + D = 0</p><p>• t = (−B ± √Δ)/2A, যেখানে Δ = B² − 4AC; Δ &lt; 0 হলে দেখা হবে না</p><p>• শুধু t &gt; 0 মূল গ্রহণযোগ্য; দুটি ধনাত্মক মূল ⇒ দুইবার দেখা</p><p>• মিলনস্থান = x₁(t); ব্যবধান = x₂ − x₁</p><p>• v = u + at → প্রতি মুহূর্তের বেগ</p>`,
+3:`<b>ব্যবহৃত সূত্র</b><p>• vₓ = u cosθ (ধ্রুব), v_y = u sinθ − gt</p><p>• x = u cosθ·t, y = h + u sinθ·t − ½gt²</p><p>• T = [u sinθ + √(u²sin²θ + 2gh)]/g → উড্ডয়নকাল (y = 0 বসিয়ে)</p><p>• H = h + u²sin²θ/2g → সর্বোচ্চ উচ্চতা (v_y = 0 বসিয়ে)</p><p>• R = u cosθ·T; h = 0 হলে R = u²sin2θ/g</p><p>• y = h + x tanθ − gx²/(2u²cos²θ) → গতিপথ (প্যারাবোলা)</p><p>• আঘাতের বেগ = √(vₓ² + v_y²)</p>`};
+function show(k){tab=k;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));
+ [1,2,3].forEach(i=>$('p'+i).classList.toggle('hide',i!=k));
+ const pr=k==4;$('inputs').classList.toggle('hide',pr);$('simbox').classList.toggle('hide',pr);$('proofs').classList.toggle('hide',!pr);
+ if(!pr){runs[k]();$('fm').innerHTML=FM[k]}}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(+b.dataset.k));
+document.querySelectorAll('input[type=number]').forEach(i=>i.oninput=()=>runs[tab]());
+addEventListener('resize',render);
+show(1);
+</script>
+</body>
+  </html>
